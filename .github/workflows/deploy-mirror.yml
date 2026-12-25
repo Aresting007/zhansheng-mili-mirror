@@ -1,0 +1,68 @@
+name: deploy-mirror
+
+# 公开镜像站部署：只含「访客可见层」（赛前对照单 + 博客）
+# 触发：手动 / 推送 main / 每日两次（北京时间 19:30、21:30）
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 11 * * *"   # 19:30 CST
+    - cron: "30 13 * * *"   # 21:30 CST
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps
+        working-directory: site
+        run: npm install --no-audit --no-fund
+
+      - name: Export public data (published blog + prematch sheets)
+        run: python scripts/export_mirror_data.py
+
+      - name: Build mirror site
+        working-directory: site
+        env:
+          MIRROR_BASE: /${{ github.event.repository.name }}/
+        run: npm run build
+
+      - name: Rename entry to index.html
+        run: mv site/dist-mirror/mirror.html site/dist-mirror/index.html
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist-mirror
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

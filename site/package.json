@@ -1,0 +1,17 @@
+{
+  "name": "zhansheng-mili-mirror",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --config vite.mirror.config.js"
+  },
+  "dependencies": {
+    "element-plus": "^2.3.8",
+    "vue": "^3.3.4",
+    "vue-router": "^4.2.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^4.3.1",
+    "vite": "^4.4.9"
+  }
+}
