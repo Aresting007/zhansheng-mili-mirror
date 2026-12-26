@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
-"""公开镜像站数据导出（只导「访客可见层」：已发布博客 + 赛前对照单）
+"""公开镜像站数据导出（只导「访客可见层」：已发布博客 + 赛前对照单 + 侃球数据快照）
 
 用法：
     python scripts/export_mirror_data.py                # 联网拉云端已发布文章 + 复制对照单
-    python scripts/export_mirror_data.py --offline      # 不联网，只复制对照单（本地调试用）
+    python scripts/export_mirror_data.py --offline      # 不联网，只复制对照单与本地侃球数据（本地调试用）
 
 产出（默认写到 site/public-mirror/，由 vite.mirror.config.js 作为 publicDir 打进 dist-mirror）：
-    blog.json            已发布文章（title/author/created_at/summary/html/views）
-    prematch/            manifest.json + 每日对照单 HTML
+    blog.json                已发布文章（title/author/created_at/summary/html/views）
+    prematch/                manifest.json + 每日对照单 HTML
+    data/unifiedProbs.json   侃球统一模型概率（主站 /data/ 拉取，失败回退本地/已有快照）
+    data/oddsRules.json      侃球联赛画像与规则（同上）
 """
 import argparse
 import http.cookiejar
@@ -90,15 +92,62 @@ def copy_prematch_local(out_dir):
     return len(files)
 
 
-def fetch_prematch_main(out_dir):
-    """从主站下载公开对照单：先用 sharecode 换会话 cookie，再取 manifest 与各日期 HTML。"""
-    dst = os.path.join(out_dir, "prematch")
-    os.makedirs(dst, exist_ok=True)
+# 侃球 H5 依赖的数据文件（体积小，公开只读）
+KANQIU_FILES = ("unifiedProbs.json", "oddsRules.json")
+
+
+def main_opener():
+    """用 sharecode 换主站会话 cookie，返回可访问主站静态数据与对照单的 opener。"""
     jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
     entry = f"{CLOUD_BASE}/?sharecode={SHARE_CODE}"
     opener.open(urllib.request.Request(entry, headers={"User-Agent": UA}), timeout=30).read()
+    return opener
 
+
+def export_kanqiu_data(out_dir, offline=False):
+    """导出侃球数据到 <out>/data/：主站拉最新 → 本地 site/public/data → 保留已有快照。"""
+    dst = os.path.join(out_dir, "data")
+    os.makedirs(dst, exist_ok=True)
+    local_dir = os.path.join(SITE, "public", "data")
+    opener = None
+    if not offline:
+        try:
+            opener = main_opener()
+        except Exception as e:
+            print("[warn] 主站会话建立失败，侃球数据改用本地/快照:", type(e).__name__, str(e)[:160])
+    res = {}
+    for name in KANQIU_FILES:
+        target = os.path.join(dst, name)
+        if opener is not None:
+            try:
+                raw = opener.open(urllib.request.Request(f"{CLOUD_BASE}/data/{name}", headers={"User-Agent": UA}), timeout=60).read()
+                json.loads(raw)  # 必须合法 JSON 才覆盖，避免把错误页写进去
+                tmp = target + ".tmp"
+                with open(tmp, "wb") as f:
+                    f.write(raw)
+                os.replace(tmp, target)
+                res[name] = "main"
+                continue
+            except Exception as e:
+                print(f"[warn] 主站下载 {name} 失败:", type(e).__name__, str(e)[:160])
+        local = os.path.join(local_dir, name)
+        if os.path.isfile(local):
+            shutil.copy2(local, target)
+            res[name] = "local"
+        elif os.path.isfile(target):
+            res[name] = "keep existing"
+        else:
+            res[name] = "missing"
+            print(f"[error] {name} 无来源可用（主站下载失败，本地与快照均无）")
+    return res
+
+
+def fetch_prematch_main(out_dir):
+    """从主站下载公开对照单：先用 sharecode 换会话 cookie，再取 manifest 与各日期 HTML。"""
+    dst = os.path.join(out_dir, "prematch")
+    os.makedirs(dst, exist_ok=True)
+    opener = main_opener()
     base = f"{CLOUD_BASE}/prematch/"
     raw = opener.open(urllib.request.Request(base + "manifest.json", headers={"User-Agent": UA}), timeout=30).read()
     manifest = json.loads(raw.decode("utf-8"))
@@ -141,6 +190,13 @@ def main():
             n_pm = 0
     else:
         print("prematch local files:", n_pm)
+
+    # 侃球 H5 数据：不阻断构建，失败时保留已有快照
+    try:
+        res = export_kanqiu_data(args.out, offline=args.offline)
+        print("kanqiu data:", res)
+    except Exception as e:
+        print("[warn] 导出侃球数据异常:", type(e).__name__, str(e)[:200])
 
     if args.offline:
         print("offline: 跳过博客导出")

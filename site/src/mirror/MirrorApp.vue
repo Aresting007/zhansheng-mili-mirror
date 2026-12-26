@@ -18,6 +18,9 @@
             class="tnav-link"
             :class="{ on: $route.path === item.to }"
           >{{ item.label }}</router-link>
+          <a class="tnav-link tnav-link-ext" :href="KANQIU_URL" title="战神侃球大数据（移动版）">
+            侃球数据<span class="ext">↗</span>
+          </a>
         </nav>
 
         <div class="tnav-right">
@@ -42,6 +45,8 @@ export default {
   data () {
     return {
       MAIN_LOGIN,
+      // 侃球 H5 独立入口：与镜像站同域部署在 <base>kanqiu/
+      KANQIU_URL: new URL('kanqiu/', window.location.href).toString(),
       navItems: [
         { to: '/prematchSheet', label: '赛前对照单' },
         { to: '/blog', label: '博客' }

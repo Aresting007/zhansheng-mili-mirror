@@ -1,6 +1,6 @@
 name: deploy-mirror
 
-# 公开镜像站部署：只含「访客可见层」（赛前对照单 + 博客）
+# 公开镜像站部署：只含「访客可见层」（赛前对照单 + 博客 + 侃球移动版 /kanqiu/）
 # 触发：手动 / 推送 main / 每日两次（北京时间 19:30、21:30）
 on:
   workflow_dispatch:
@@ -37,10 +37,10 @@ jobs:
         working-directory: site
         run: npm install --no-audit --no-fund
 
-      - name: Export public data (published blog + prematch sheets)
+      - name: Export public data (published blog + prematch sheets + kanqiu data)
         run: python scripts/export_mirror_data.py
 
-      - name: Build mirror site
+      - name: Build mirror site + kanqiu H5
         working-directory: site
         env:
           MIRROR_BASE: /${{ github.event.repository.name }}/

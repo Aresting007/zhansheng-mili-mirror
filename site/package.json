@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build --config vite.mirror.config.js"
+    "build": "vite build --config vite.mirror.config.js && vite build --config vite.kanqiu.config.js && node scripts/postbuild-kanqiu.mjs dist-mirror/kanqiu",
+    "build:mirror": "vite build --config vite.mirror.config.js",
+    "build:kanqiu": "vite build --config vite.kanqiu.config.js && node scripts/postbuild-kanqiu.mjs dist-mirror/kanqiu"
   },
   "dependencies": {
     "element-plus": "^2.3.8",

@@ -1,0 +1,6 @@
+site/node_modules/
+site/dist-mirror/
+site/public-mirror/blog.json
+site/public-mirror/prematch/
+__pycache__/
+*.pyc
