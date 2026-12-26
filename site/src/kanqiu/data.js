@@ -26,6 +26,7 @@ export function fetchJson (name) {
 
 export const loadUnified = () => fetchJson('unifiedProbs.json')
 export const loadRules = () => fetchJson('oddsRules.json')
+export const loadGuoguo = () => fetchJson('guoguoProbs.json')
 
 /** 分享码（主站登录链接用，与镜像站一致） */
 export const SHARE_CODE = '3ZXBO65PES'

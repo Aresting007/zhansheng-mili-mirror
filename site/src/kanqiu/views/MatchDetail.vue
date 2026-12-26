@@ -30,6 +30,19 @@
         </div>
       </div>
 
+      <div class="kq-viewsw">
+        <button class="kq-vbtn" :class="{ on: view === 'model' }" @click="view = 'model'">统一模型</button>
+        <button class="kq-vbtn" :class="{ on: view === 'guoguo' }" @click="view = 'guoguo'">历史频率 · 国国式</button>
+      </div>
+
+      <template v-if="view === 'guoguo'">
+        <GuoguoPanel :match="m" :gg="gg" />
+        <p class="kq-disclaimer">
+          以上为相似价位历史比赛的赛果频率统计（非模型概率、非市场去水），仅作数据对照，不构成投注建议、金额或命中承诺。
+        </p>
+      </template>
+
+      <template v-else>
       <section class="kq-sec">
         <h3 class="kq-sh">全场胜平负 <span>赔率去水 → 反解 λ → 矩阵</span></h3>
         <div class="kq-grid3">
@@ -128,6 +141,7 @@
       <p class="kq-disclaimer">
         以上概率为模型计算与市场赔率去水的统计结果，仅作数据参考，不构成投注建议、金额或命中承诺。历史回测不代表未来。
       </p>
+      </template>
     </template>
   </div>
 </template>
@@ -135,14 +149,18 @@
 <script>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { loadUnified, findMatch, pct, shortNum, colorIdx, srcLabel, FT_LAB, HH_LAB } from '../data'
+import { loadUnified, loadGuoguo, findMatch, pct, shortNum, colorIdx, srcLabel, FT_LAB, HH_LAB } from '../data'
+import GuoguoPanel from '../components/GuoguoPanel.vue'
 
 export default {
   name: 'MatchDetail',
+  components: { GuoguoPanel },
   setup () {
     const route = useRoute()
     const router = useRouter()
     const uni = ref(null)
+    const ggAll = ref(null)
+    const view = ref('model')
     const loading = ref(true)
     const error = ref('')
 
@@ -157,6 +175,10 @@ export default {
       return findMatch(uni.value, route.params.mid)
     })
     const m = computed(() => found.value ? found.value.match : null)
+    const gg = computed(() => {
+      if (!m.value || !ggAll.value || !ggAll.value.matches) return null
+      return ggAll.value.matches[String(m.value.mid)] || null
+    })
     const day = computed(() => found.value ? found.value.day : '')
     const model = computed(() => (uni.value && uni.value.model) || { rho: '-', htShare: 0.45 })
     const htShare = computed(() => model.value.htShare || 0.45)
@@ -179,7 +201,12 @@ export default {
 
     onMounted(async () => {
       try {
-        uni.value = await loadUnified()
+        const [u, g] = await Promise.all([
+          loadUnified(),
+          loadGuoguo().catch(() => null),
+        ])
+        uni.value = u
+        ggAll.value = g
         if (!found.value) error.value = '没有找到这场比赛（可能数据已更新），请返回列表重选。'
       } catch (e) {
         error.value = '数据加载失败：' + (e && e.message ? e.message : e)
@@ -189,7 +216,7 @@ export default {
     })
 
     return {
-      router, loading, error, m, day, model, htShare, expGoals,
+      router, loading, error, m, gg, view, day, model, htShare, expGoals,
       pct, shortNum, colorIdx, srcLabel, FT_LAB, HH_LAB, barW, goalH, goBack
     }
   }

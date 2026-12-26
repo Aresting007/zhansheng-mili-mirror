@@ -230,3 +230,14 @@ a { color: inherit; }
   .kq-daycenter { font-size: 14.5px; }
   .kq-home, .kq-away { font-size: 16px; }
 }
+
+/* ---------- 详情页：统一模型 / 国国式 切换 ---------- */
+.kq-viewsw {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  background: #e8ebf0; border-radius: 12px; padding: 4px; margin: 0 0 12px;
+}
+.kq-vbtn {
+  border: 0; background: transparent; border-radius: 9px; padding: 8px 6px;
+  font-size: 13px; font-weight: 600; color: #6b7383; cursor: pointer; white-space: nowrap;
+}
+.kq-vbtn.on { background: #fff; color: #f26b1d; font-weight: 800; box-shadow: 0 1px 4px rgba(15, 23, 42, .10); }
