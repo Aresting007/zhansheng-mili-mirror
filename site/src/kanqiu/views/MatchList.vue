@@ -61,7 +61,7 @@
 <script>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { loadUnified, pct, shortNum, srcLabel, fmtTime, FT_LAB, HH_LAB } from '../data'
+import { loadUnified, pct, shortNum, srcLabel, fmtTime, defaultDay, FT_LAB, HH_LAB } from '../data'
 
 export default {
   name: 'MatchList',
@@ -76,7 +76,7 @@ export default {
     const day = computed(() => {
       const q = route.query.day
       if (q && days.value.includes(String(q))) return String(q)
-      return days.value[0] || ''
+      return defaultDay(days.value)
     })
     const idx = computed(() => days.value.indexOf(day.value))
     const hasPrev = computed(() => idx.value >= 0 && idx.value < days.value.length - 1)

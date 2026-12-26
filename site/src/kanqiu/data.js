@@ -76,6 +76,25 @@ export function srcLabel (src) {
   return '收盘赔率'
 }
 
+/** 北京时间的今天 YYYY-MM-DD */
+export function todayBJ () {
+  const now = new Date()
+  const bj = new Date(now.getTime() + (now.getTimezoneOffset() + 480) * 60000)
+  const pad = n => String(n).padStart(2, '0')
+  return `${bj.getFullYear()}-${pad(bj.getMonth() + 1)}-${pad(bj.getDate())}`
+}
+
+/** 默认日期：优先今天；没有今天的场次取最近的下一个比赛日；再没有取最新一天 */
+export function defaultDay (days) {
+  const arr = (days || []).map(String)
+  if (!arr.length) return ''
+  const today = todayBJ()
+  if (arr.indexOf(today) >= 0) return today
+  const up = arr.filter(d => d >= today).sort()
+  if (up.length) return up[0]
+  return arr.slice().sort().reverse()[0]
+}
+
 /** 在全部日期里按 mid 找一场比赛 */
 export function findMatch (uniData, mid) {
   const days = (uniData && uniData.days) || {}
